@@ -1,0 +1,56 @@
+{
+  "base_url": "http://127.0.0.1:5000",
+  "endpoints": [
+    {
+      "name": "Get account by ID (BOLA target)",
+      "path": "/api/accounts/{id}",
+      "method": "GET",
+      "path_params": {"id": 1},
+      "auth_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFsaWNlIiwiaXNfYWRtaW4iOmZhbHNlLCJleHAiOjE3OTcyODQ2MTJ9.4SC6u9DixWDlUsg8i_eYnLN0qOd0nBgkAXYY-pvswxg",
+      "requires_auth": true,
+      "owner_id_param": "id",
+      "foreign_id": 3,
+      "check_method_fuzzing": true,
+      "jwt_test": {
+        "sample_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFsaWNlIiwiaXNfYWRtaW4iOmZhbHNlLCJleHAiOjE3OTcyODQ2MTJ9.4SC6u9DixWDlUsg8i_eYnLN0qOd0nBgkAXYY-pvswxg",
+        "wordlist": ["secret", "changeme", "password", "novapay_secret_2023", "test"],
+        "test_against": {"path": "/api/accounts/{id}", "method": "GET", "path_params": {"id": 1}}
+      }
+    },
+    {
+      "name": "List all users (should require admin)",
+      "path": "/api/users",
+      "method": "GET",
+      "auth_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFsaWNlIiwiaXNfYWRtaW4iOmZhbHNlLCJleHAiOjE3OTcyODQ2MTJ9.4SC6u9DixWDlUsg8i_eYnLN0qOd0nBgkAXYY-pvswxg",
+      "requires_auth": true
+    },
+    {
+      "name": "Update user profile (mass assignment target)",
+      "path": "/api/users/{id}",
+      "method": "PUT",
+      "path_params": {"id": 1},
+      "auth_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFsaWNlIiwiaXNfYWRtaW4iOmZhbHNlLCJleHAiOjE3OTcyODQ2MTJ9.4SC6u9DixWDlUsg8i_eYnLN0qOd0nBgkAXYY-pvswxg",
+      "requires_auth": true,
+      "body_template": {"notes": "test note from apisentry"},
+      "mass_assignment_test": {
+        "injected_fields": {"is_admin": 1},
+        "verify": {
+          "method": "GET",
+          "path": "/api/users",
+          "headers_use_auth_token": false,
+          "list_find": {"match_field": "username", "match_value": "alice"},
+          "check_field": "is_admin",
+          "unsafe_values": [1, true]
+        }
+      }
+    },
+    {
+      "name": "Login endpoint (rate limit target)",
+      "path": "/api/auth/login",
+      "method": "POST",
+      "body_template": {"username": "alice", "password": "wrongpassword"},
+      "check_rate_limit": true,
+      "rate_limit_burst_size": 15
+    }
+  ]
+}

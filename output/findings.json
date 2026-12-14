@@ -1,0 +1,189 @@
+[
+  {
+    "check": "bola",
+    "endpoint": "Get account by ID (BOLA target)",
+    "severity": "Critical",
+    "title": "Broken Object Level Authorization (BOLA)",
+    "description": "A valid token for one user successfully accessed GET /api/accounts/3, which belongs to a DIFFERENT resource (id=3) \u2014 the server validated the token but never checked that the caller actually owns this resource.",
+    "evidence": {
+      "method": "GET",
+      "url": "http://127.0.0.1:5000/api/accounts/3",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFsaWNlIiwiaXNfYWRtaW4iOmZhbHNlLCJleHAiOjE3OTcyODQ2MTJ9.4SC6u9DixWDlUsg8i_eYnLN0qOd0nBgkAXYY-pvswxg"
+      },
+      "body": null,
+      "status": 200,
+      "response_snippet": "{\n  \"balance\": 999999.0,\n  \"id\": 3,\n  \"user_id\": 3\n}\n"
+    },
+    "recommendation": "After authenticating the caller, additionally verify the requested resource's owner matches the authenticated user before returning data."
+  },
+  {
+    "check": "jwt_weak_secret",
+    "endpoint": "Get account by ID (BOLA target)",
+    "severity": "Critical",
+    "title": "JWT signed with a weak, guessable secret",
+    "description": "The JWT signing secret was successfully guessed from a small, common wordlist (candidate: 'novapay_secret_2023'). Anyone who guesses this secret can forge arbitrary valid tokens for any user, including admins.",
+    "evidence": {
+      "cracked_secret": "novapay_secret_2023"
+    },
+    "recommendation": "Use a long, randomly generated signing secret stored outside source control (environment variable or secrets manager), never a short dictionary word."
+  },
+  {
+    "check": "auth_bypass",
+    "endpoint": "List all users (should require admin)",
+    "severity": "Critical",
+    "title": "Endpoint accepts requests with no authentication at all",
+    "description": "GET /api/users is marked as requiring authentication, but a request with no Authorization header returned HTTP 200 instead of a 401/403.",
+    "evidence": {
+      "method": "GET",
+      "url": "http://127.0.0.1:5000/api/users",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "response_snippet": "[\n  {\n    \"id\": 1,\n    \"is_admin\": 0,\n    \"notes\": \"\",\n    \"password_hash\": \"b2a8dc86bf82d265315cb38032e22613\",\n    \"username\": \"alice\"\n  },\n  {\n    \"id\": 2,\n    \"is_admin\": 0,\n    \"notes\": \"\",\n    \"password_hash\": \"61d9780c7e0789dfcc5e3d43c4be97f0\",\n    \"username\": \"bob\"\n  },\n  {\n    \"id\": 3,\n    \"is_admin\": 1,\n    \"notes\": \"\",\n    \"password_hash\": \"c232c7189ef0117b1645ff462b6537fa\",\n    \"username\": \"admin\"\n  }\n]\n"
+    },
+    "recommendation": "Enforce authentication server-side on this route; don't rely on the client always sending a token."
+  },
+  {
+    "check": "auth_bypass",
+    "endpoint": "List all users (should require admin)",
+    "severity": "Critical",
+    "title": "Endpoint accepts a malformed/garbage auth token",
+    "description": "GET /api/users returned HTTP 200 for a request with an obviously invalid Authorization token, instead of rejecting it.",
+    "evidence": {
+      "method": "GET",
+      "url": "http://127.0.0.1:5000/api/users",
+      "headers": {
+        "Authorization": "Bearer not.a.real.token"
+      },
+      "body": null,
+      "status": 200,
+      "response_snippet": "[\n  {\n    \"id\": 1,\n    \"is_admin\": 0,\n    \"notes\": \"\",\n    \"password_hash\": \"b2a8dc86bf82d265315cb38032e22613\",\n    \"username\": \"alice\"\n  },\n  {\n    \"id\": 2,\n    \"is_admin\": 0,\n    \"notes\": \"\",\n    \"password_hash\": \"61d9780c7e0789dfcc5e3d43c4be97f0\",\n    \"username\": \"bob\"\n  },\n  {\n    \"id\": 3,\n    \"is_admin\": 1,\n    \"notes\": \"\",\n    \"password_hash\": \"c232c7189ef0117b1645ff462b6537fa\",\n    \"username\": \"admin\"\n  }\n]\n"
+    },
+    "recommendation": "Validate token signature and structure before processing any request."
+  },
+  {
+    "check": "sensitive_data",
+    "endpoint": "List all users (should require admin)",
+    "severity": "High",
+    "title": "Sensitive-looking fields present in API response",
+    "description": "GET /api/users's response includes field(s) matching common credential/secret naming patterns: [0].password_hash, [1].password_hash, [2].password_hash.",
+    "evidence": {
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5000/api/users",
+        "headers": {
+          "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFsaWNlIiwiaXNfYWRtaW4iOmZhbHNlLCJleHAiOjE3OTcyODQ2MTJ9.4SC6u9DixWDlUsg8i_eYnLN0qOd0nBgkAXYY-pvswxg"
+        },
+        "body": null,
+        "status": 200,
+        "response_snippet": "[\n  {\n    \"id\": 1,\n    \"is_admin\": 0,\n    \"notes\": \"\",\n    \"password_hash\": \"b2a8dc86bf82d265315cb38032e22613\",\n    \"username\": \"alice\"\n  },\n  {\n    \"id\": 2,\n    \"is_admin\": 0,\n    \"notes\": \"\",\n    \"password_hash\": \"61d9780c7e0789dfcc5e3d43c4be97f0\",\n    \"username\": \"bob\"\n  },\n  {\n    \"id\": 3,\n    \"is_admin\": 1,\n    \"notes\": \"\",\n    \"password_hash\": \"c232c7189ef0117b1645ff462b6537fa\",\n    \"username\": \"admin\"\n  }\n]\n"
+      },
+      "matched_fields": [
+        "[0].password_hash",
+        "[1].password_hash",
+        "[2].password_hash"
+      ]
+    },
+    "recommendation": "Return a minimal, purpose-built response DTO instead of the raw database record; never include password hashes or secrets in any API response."
+  },
+  {
+    "check": "mass_assignment",
+    "endpoint": "Update user profile (mass assignment target)",
+    "severity": "Critical",
+    "title": "Mass Assignment \u2014 privileged field accepted from client input",
+    "description": "Sending {'is_admin': 1} in the request body to PUT /api/users/1 actually changed 'is_admin' to 1 \u2014 confirmed by a follow-up request, not just a 200 response.",
+    "evidence": {
+      "injection_request": {
+        "method": "PUT",
+        "url": "http://127.0.0.1:5000/api/users/1",
+        "headers": {
+          "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFsaWNlIiwiaXNfYWRtaW4iOmZhbHNlLCJleHAiOjE3OTcyODQ2MTJ9.4SC6u9DixWDlUsg8i_eYnLN0qOd0nBgkAXYY-pvswxg"
+        },
+        "body": {
+          "notes": "test note from apisentry",
+          "is_admin": 1
+        },
+        "status": 200,
+        "response_snippet": "{\n  \"status\": \"updated\"\n}\n"
+      },
+      "verification_request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5000/api/users",
+        "headers": {},
+        "body": null,
+        "status": 200,
+        "response_snippet": "[\n  {\n    \"id\": 1,\n    \"is_admin\": 1,\n    \"notes\": \"test note from apisentry\",\n    \"password_hash\": \"b2a8dc86bf82d265315cb38032e22613\",\n    \"username\": \"alice\"\n  },\n  {\n    \"id\": 2,\n    \"is_admin\": 0,\n    \"notes\": \"\",\n    \"password_hash\": \"61d9780c7e0789dfcc5e3d43c4be97f0\",\n    \"username\": \"bob\"\n  },\n  {\n    \"id\": 3,\n    \"is_admin\": 1,\n    \"notes\": \"\",\n    \"password_hash\": \"c232c7189ef0117b1645ff462b6537fa\",\n    \"username\": \"admin\"\n  }\n]\n"
+      }
+    },
+    "recommendation": "Allow-list exactly which fields a given endpoint/role may update, rather than applying the entire request body."
+  },
+  {
+    "check": "verbose_errors",
+    "endpoint": "Update user profile (mass assignment target)",
+    "severity": "Medium",
+    "title": "Verbose error output leaks implementation details",
+    "description": "Sending malformed input to PUT /api/users/1 produced a response containing: line  \u2014 indicating debug mode or an unhandled exception is exposing internals to the client.",
+    "evidence": {
+      "request": {
+        "method": "PUT",
+        "url": "http://127.0.0.1:5000/api/users/1",
+        "body": "{not valid json!!",
+        "status": 400
+      },
+      "response_snippet": "<!doctype html>\n<html lang=en>\n<title>400 Bad Request</title>\n<h1>Bad Request</h1>\n<p>Failed to decode JSON object: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)</p>\n",
+      "matched_signatures": [
+        "line "
+      ]
+    },
+    "recommendation": "Disable debug/verbose error output in any production-reachable deployment; return generic error messages to clients and log details server-side only."
+  },
+  {
+    "check": "rate_limit",
+    "endpoint": "Login endpoint (rate limit target)",
+    "severity": "Medium",
+    "title": "No rate limiting detected",
+    "description": "15 consecutive requests to POST /api/auth/login all returned normally (status codes: [401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401]) with no HTTP 429 or Retry-After header at any point.",
+    "evidence": {
+      "status_codes": [
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401
+      ],
+      "burst_size": 15
+    },
+    "recommendation": "Add rate limiting (e.g. per-IP and/or per-account) to this endpoint, especially if it's an auth or money-movement route."
+  },
+  {
+    "check": "verbose_errors",
+    "endpoint": "Login endpoint (rate limit target)",
+    "severity": "Medium",
+    "title": "Verbose error output leaks implementation details",
+    "description": "Sending malformed input to POST /api/auth/login produced a response containing: line  \u2014 indicating debug mode or an unhandled exception is exposing internals to the client.",
+    "evidence": {
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5000/api/auth/login",
+        "body": "{not valid json!!",
+        "status": 400
+      },
+      "response_snippet": "<!doctype html>\n<html lang=en>\n<title>400 Bad Request</title>\n<h1>Bad Request</h1>\n<p>Failed to decode JSON object: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)</p>\n",
+      "matched_signatures": [
+        "line "
+      ]
+    },
+    "recommendation": "Disable debug/verbose error output in any production-reachable deployment; return generic error messages to clients and log details server-side only."
+  }
+]
