@@ -1,3 +1,10 @@
+<img width="1266" height="366" alt="image" src="https://github.com/user-attachments/assets/cbe85583-4998-425c-9c92-565b102b3f74" />
+<img width="1280" height="657" alt="image" src="https://github.com/user-attachments/assets/2a9d8431-278a-41d4-ad3f-2c66164b7121" />
+
+
+
+
+
 # APISentry
 
 Point it at an API endpoint you found during recon, and it automatically
